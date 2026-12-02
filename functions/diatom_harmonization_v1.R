@@ -7,11 +7,6 @@ diatom_dictionary_v1 <- function(diatnames="",
                                  neotoma_master_list="",
                                  output_file = ""){
   
-  
-  #If any required package is missing from your local environment, `pacman` will automatically download and install it before loading
-  if (!requireNamespace("pacman", quietly = TRUE)) {install.packages("pacman")} 
-  pacman::p_load(tidyverse, stringr, qdapTools, worrms, openxlsx, stringdist, diathor, taxize)
-  
   ## Step 1: take the column where the user's diatom names are, and create the output table called conversion_df. This step also makes sure that the column is named "user_taxa"
   conversion_df <- user_list %>%
     dplyr::rename(user_taxa=contains("user")) 
@@ -66,7 +61,7 @@ diatom_dictionary_v1 <- function(diatnames="",
     mutate(
       cleaned_input = gsub("(sp\\.|spp\\.)\\s*\\.+.*$", "\\1", user_taxa_lev1, ignore.case = TRUE),
       cleaned_input = gsub("\\s*\\(?(girdle\\s*view|girdle\\s*vie|chrysophyte|statocysts?|3?girdle\\s*view)\\)?.*$", "", cleaned_input, ignore.case = TRUE),
-      taxon=sapply(cleaned_input, truncAuthor_v5),
+      taxon=sapply(cleaned_input, truncAuthor_v1),
       user_authority=str_trim(str_remove(cleaned_input, fixed(taxon)))) %>%
     dplyr::select(-user_taxa_lev1, -cleaned_input) %>%
     rename(user_taxa_lev1=taxon)
