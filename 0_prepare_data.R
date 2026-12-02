@@ -2,65 +2,14 @@
 ## Xavier Benito (xavier.benito@irta.cat)/ website: https://xbenitogranell.github.io 
 ## November 2026
 
-#Activate the project-specific package library safely
-if (file.exists("renv/activate.R")) {
-  source("renv/activate.R")
-} else {
-  stop(
-    "renv project not detected.\n",
-    "Please initialize renv first using: renv::init()"
-  )
-}
-
-#Verify that package versions are locked
-if (!file.exists("renv.lock")) {
-  stop(
-    "renv.lock not found.\n",
-    "Package versions cannot be reproduced without a lockfile."
-  )
-}
-
-#Install the required packages
-required_packages <- c(
-  "tidyverse",
-  "stringr",
-  "qdapTools",
-  "worrms",
-  "openxlsx",
-  "stringdist",
-  "diathor",
-  "taxize",
-  "zen4R",
-  "pangaear",
-  "mapview",
-  "sf",
-  "sp",
-  "rstudioapi",
-  "readxl"
-)
-
-# Check for missing packages and optionally auto-restore
-missing_packages <- required_packages[!sapply(required_packages, requireNamespace, quietly = TRUE)]
-
-if (length(missing_packages) > 0) {
-  message("The following required packages are missing from the active library:\n - ", 
-          paste(missing_packages, collapse = "\n - "))
-  
-  # Option to auto-restore if running interactively, or stop with instructions
-  answer <- readline(prompt = "Would you like to run renv::restore() now? (y/n): ")
-  if (tolower(answer) == "y") {
-    renv::restore(prompt = FALSE)
-  } else {
-    stop("Execution halted. Run `renv::restore()` manually to sync the environment.")
-  }
-}
-
-# Load all packages invisibly
-invisible(lapply(required_packages, library, character.only = TRUE))
+#If any required package is missing from your local environment, `pacman` will automatically download and install it before loading
+if (!requireNamespace("pacman", quietly = TRUE)) {install.packages("pacman")} 
+pacman::p_load(tidyverse, stringr, qdapTools, worrms, openxlsx, stringdist, diathor, taxize)
 
 # set up the folder structure
 scriptpath <- dirname(rstudioapi::getSourceEditorContext()$path) # path of current script file
 resultpath <- file.path(scriptpath,paste0("results"))
+inputpath <- file.path(scriptpath,paste0("input"))
 
 # Create a result folder to store the harmonization look up table output
 if (!dir.exists(resultpath)){
@@ -69,6 +18,40 @@ if (!dir.exists(resultpath)){
   print("resultpath already exists!")
 }
 
+# ------------------------------------
+# Option 1: read user diatom list 
+# ------------------------------------
+# find all diatom taxon lists within the input folder
+list_spp <- list.files(inputpath, pattern = ".csv", full.names = T, recursive = T)
+print(list_spp)
+
+isF = T
+for (i in seq(1:length(list_spp))){
+  message(list_spp[i])
+  
+  spp_list <- read.csv(list_spp[i], sep = ";")
+  colnames(spp_list) <- c("diatom_id","user_taxa","dataset")
+  spp_list <- dplyr::distinct(spp_list, user_taxa, .keep_all = TRUE)
+  
+  if (isF){
+    spp_list_all <- spp_list
+    isF = F
+  } else {
+    spp_list_all <- rbind(spp_list, spp_list_all) 
+  }
+}
+
+# check the list
+head(spp_list_all)  
+
+# rename to match the input name for the harmonization function
+user_list <- spp_list_all
+
+# --------------------------------------------------
+# Option 2: Download two published diatom name lists
+# --------------------------------------------------
+
+## Download two dataset examples 
 # Dataset #1
 # Milan, M. et al 2022.  Limnol. Oceanogr. 67, 2088–2100 (https://aslopubs.onlinelibrary.wiley.com/doi/10.1002/lno.12190) 
 # Set the settings of the diatom dataset
@@ -186,5 +169,8 @@ spp_list_2 <- diat %>%
 
 # combine the two diatom taxon longlists
 user_list <- bind_rows(spp_list_1,spp_list_2)
+
+# the resulting dataframe "user_list" can now be used in the script "1_run_harmonization.R"
+
 
 

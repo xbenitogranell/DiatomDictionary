@@ -15,8 +15,7 @@ if (!dir.exists(resultpath)){
 
 # Set the paths of folders where the harmonization functions are, and load them
 functionspath <- file.path(scriptpath,paste0("functions"))
-source(paste0(functionspath,"/trunc_author_v1.R"))
-source(paste0(functionspath,"/diatom_harmonization_v1.R"))
+lapply(list.files(functionspath, pattern = "\\.R$", full.names = TRUE),source)
 
 # Set the paths to the folder where the internal taxonomic lists are
 taxonomic_lists_path <- file.path(scriptpath, "taxonomic_lists")
